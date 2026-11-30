@@ -79,6 +79,7 @@ type wanResourceModel struct {
 	// WAN Type Settings
 	Type   types.String `tfsdk:"type"`
 	TypeV6 types.String `tfsdk:"type_v6"`
+	Static types.Object `tfsdk:"static"`
 
 	// PPPoE credentials, used when type = "pppoe".
 	Username   types.String `tfsdk:"username"`
@@ -468,6 +469,27 @@ func (r *wanResource) Schema(
 				},
 				Validators: []validator.String{
 					stringvalidator.OneOf("dhcp", "static", "pppoe", "disabled"),
+				},
+			},
+			"static": schema.SingleNestedAttribute{
+				Optional: true,
+				Computed: true,
+				MarkdownDescription: "Static IPv4 addressing for `type = \"static\"`. " +
+					"Omit this object to keep the existing address on an adopted WAN.",
+				Validators: []validator.Object{wanStaticValidator{}},
+				Attributes: map[string]schema.Attribute{
+					"ip": schema.StringAttribute{
+						Required:            true,
+						MarkdownDescription: "IPv4 address assigned to the WAN interface.",
+					},
+					"netmask": schema.StringAttribute{
+						Required:            true,
+						MarkdownDescription: "Contiguous IPv4 subnet mask in dotted-decimal notation.",
+					},
+					"gateway": schema.StringAttribute{
+						Required:            true,
+						MarkdownDescription: "IPv4 address of the upstream gateway.",
+					},
 				},
 			},
 			"username": schema.StringAttribute{
@@ -1487,6 +1509,7 @@ func (r *wanResource) Read(
 // merged document.
 var wanDiffOptions = unifi.DiffOptions{
 	Groups: [][]string{
+		{"wan_ip", "wan_netmask", "wan_gateway"},
 		{"wan_vlan_enabled", "wan_vlan"},
 		{"wan_egress_qos_enabled", "wan_egress_qos"},
 		{"wan_dns1", "wan_dns2", "wan_dns_preference"},
@@ -1743,6 +1766,16 @@ func (r *wanResource) modelToNetwork(
 	}
 	if !model.TypeV6.IsNull() && !model.TypeV6.IsUnknown() {
 		network.WANTypeV6 = model.TypeV6.ValueStringPointer()
+	}
+
+	if model.Type.ValueString() == "static" {
+		address, ok, d := util.ObjectAs[wanStaticModel](ctx, model.Static)
+		diags.Append(d...)
+		if ok {
+			network.WANIP = optStr(address.IP)
+			network.WANNetmask = optStr(address.Netmask)
+			network.WANGateway = optStr(address.Gateway)
+		}
 	}
 
 	// PPPoE credentials. go-unifi models both as *string with omitempty, so an
@@ -2070,6 +2103,19 @@ func (r *wanResource) networkToModel(
 	}
 	if network.WANTypeV6 != nil {
 		model.TypeV6 = types.StringValue(*network.WANTypeV6)
+	}
+
+	address := wanStaticModel{
+		IP:      stringPtrOrNull(network.WANIP),
+		Netmask: stringPtrOrNull(network.WANNetmask),
+		Gateway: stringPtrOrNull(network.WANGateway),
+	}
+	model.Static = types.ObjectNull(address.AttributeTypes())
+	hasAddress := !address.IP.IsNull() || !address.Netmask.IsNull() || !address.Gateway.IsNull()
+	if model.Type.ValueString() == "static" && hasAddress {
+		obj, d := types.ObjectValueFrom(ctx, address.AttributeTypes(), address)
+		diags.Append(d...)
+		model.Static = obj
 	}
 
 	// VLAN Settings. The controller omits the VLAN id when no WAN VLAN is set;
@@ -2420,6 +2466,9 @@ func applyWANDefaults(model *wanResourceModel) {
 		model.Enabled = types.BoolNull()
 	}
 	// Nested objects need properly-typed null values
+	if model.Static.IsNull() || model.Static.IsUnknown() {
+		model.Static = types.ObjectNull(wanStaticModel{}.AttributeTypes())
+	}
 	if model.EgressQoS.IsNull() || model.EgressQoS.IsUnknown() {
 		model.EgressQoS = types.ObjectNull(egressQosModel{}.AttributeTypes())
 	}

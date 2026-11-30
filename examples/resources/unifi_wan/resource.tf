@@ -19,12 +19,18 @@ resource "unifi_wan" "primary" {
   }
 }
 
-# Fully-featured secondary WAN used as a weighted load-balance member, with
-# Smart Queues (SQM), QoS marking, IGMP proxy and advertised line capacity.
+# Secondary WAN with static IPv4 addressing and weighted load balancing.
 resource "unifi_wan" "secondary" {
-  name    = "Internet 2"
-  type    = "dhcp"
-  enabled = true
+  name         = "Internet 2"
+  networkgroup = "WAN2"
+  type         = "static"
+  enabled      = true
+
+  static = {
+    ip      = "192.0.2.2"
+    netmask = "255.255.255.252"
+    gateway = "192.0.2.1"
+  }
 
   vlan = {
     enabled = true

@@ -2,6 +2,9 @@ module github.com/ubiquiti-community/terraform-provider-unifi
 
 go 1.26.0
 
+// The local v1.43.2 copy includes static WAN and local IPsec selector encoding.
+replace github.com/ubiquiti-community/go-unifi => ./third_party/go-unifi
+
 require (
 	github.com/docker/compose/v2 v2.40.3
 	github.com/hashicorp/terraform-plugin-framework v1.19.0
