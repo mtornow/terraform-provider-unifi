@@ -125,6 +125,9 @@ jobs:
         cache: true
     - run: go mod download
 
+    - name: SDK network tests
+      run: go -C third_party/go-unifi test ./unifi
+
     - name: Unit tests
       if: always()
       # -race requires cgo; the coverage profile feeds Codecov below.
