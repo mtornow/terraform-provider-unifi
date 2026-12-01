@@ -1,0 +1,3 @@
+kind: feature
+body: 'The `unifi_wan` resource can manage the IPv4 address, netmask and gateway of a static uplink through the `static` object.'
+time: 2026-11-30T17:00:00+01:00

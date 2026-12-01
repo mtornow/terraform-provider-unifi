@@ -33,12 +33,18 @@ resource "unifi_wan" "primary" {
   }
 }
 
-# Fully-featured secondary WAN used as a weighted load-balance member, with
-# Smart Queues (SQM), QoS marking, IGMP proxy and advertised line capacity.
+# Secondary WAN with static IPv4 addressing and weighted load balancing.
 resource "unifi_wan" "secondary" {
-  name    = "Internet 2"
-  type    = "dhcp"
-  enabled = true
+  name         = "Internet 2"
+  networkgroup = "WAN2"
+  type         = "static"
+  enabled      = true
+
+  static = {
+    ip      = "192.0.2.2"
+    netmask = "255.255.255.252"
+    gateway = "192.0.2.1"
+  }
 
   vlan = {
     enabled = true
@@ -130,6 +136,7 @@ resource "unifi_wan" "pppoe" {
 - `single_network_lan` (String) The LAN network used for IPv6 single-network prefix delegation (used when the IPv6 delegation type is `single_network`).
 - `site` (String) The name of the site to associate the WAN network with
 - `smartq` (Attributes) Smart Queue configuration (see [below for nested schema](#nestedatt--smartq))
+- `static` (Attributes) Static IPv4 addressing for `type = "static"`. Omit this object to keep the existing address on an adopted WAN. (see [below for nested schema](#nestedatt--static))
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 - `type` (String) The WAN type (`dhcp`, `static`, `pppoe` or `disabled`). Taken from the controller when not set: an imported or adopted static or PPPoE uplink keeps its type instead of being planned back to `dhcp` (#544).
 - `type_v6` (String) The IPv6 WAN type. One of `dhcpv6`, `slaac`, `static`, or `disabled`. Note: the controller requires `slaac` when the IPv6 delegation type is `single_network` (`api.err.SingleNetworkMustBeSLAAC` otherwise) — common with ISPs that deliver IPv6 by Router Advertisement, e.g. Free/Freebox in bridge mode.
@@ -264,6 +271,16 @@ Optional:
 - `down_rate` (Number) Smart Queue download rate in kbps
 - `enabled` (Boolean) Whether Smart Queue is enabled. Taken from the controller when not set (#544).
 - `up_rate` (Number) Smart Queue upload rate in kbps
+
+
+<a id="nestedatt--static"></a>
+### Nested Schema for `static`
+
+Required:
+
+- `gateway` (String) IPv4 address of the upstream gateway.
+- `ip` (String) IPv4 address assigned to the WAN interface.
+- `netmask` (String) Contiguous IPv4 subnet mask in dotted-decimal notation.
 
 
 <a id="nestedatt--timeouts"></a>

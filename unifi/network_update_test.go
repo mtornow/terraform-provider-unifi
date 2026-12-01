@@ -343,6 +343,9 @@ func encodedKeys(t *testing.T, purpose string) map[string]bool {
 	var n unifi.Network
 	fillNonZero(reflect.ValueOf(&n).Elem())
 	n.Purpose = purpose
+	if purpose == unifi.PurposeWAN {
+		n.WANType = new("static")
+	}
 	b, err := json.Marshal(&n)
 	if err != nil {
 		t.Fatalf("encoding %s network: %v", purpose, err)
