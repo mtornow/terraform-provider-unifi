@@ -663,17 +663,6 @@ func (n *Network) marshalWAN() ([]byte, error) {
 
 // marshalSiteVPN marshals a site-to-site VPN network.
 func (n *Network) marshalSiteVPN() ([]byte, error) {
-	// A controller read can include a previous mode's inactive list.
-	var localNetworkIDs, localSubnets []string
-	if n.LocalVPNSubnetsMode != nil {
-		switch *n.LocalVPNSubnetsMode {
-		case "selected_networks":
-			localNetworkIDs = n.LocalVPNNetworkIDs
-		case "custom":
-			localSubnets = n.LocalVPNSubnets
-		}
-	}
-
 	return json.Marshal(&struct {
 		ID       string `json:"_id,omitempty"`
 		SiteID   string `json:"site_id,omitempty"`
@@ -723,10 +712,6 @@ func (n *Network) marshalSiteVPN() ([]byte, error) {
 		IPSecPfs            bool `json:"ipsec_pfs,omitempty"`
 		IPSecDynamicRouting bool `json:"ipsec_dynamic_routing,omitempty"`
 
-		LocalVPNSubnetsMode *string  `json:"local_vpn_subnets_mode,omitempty"`
-		LocalVPNNetworkIDs  []string `json:"local_vpn_networkconf_ids,omitempty"`
-		LocalVPNSubnets     []string `json:"local_vpn_subnets,omitempty"`
-
 		RemoteVPNSubnets  []string `json:"remote_vpn_subnets"`
 		RemoteSiteSubnets []string `json:"remote_site_subnets,omitempty"`
 		RouteDistance     *int64   `json:"route_distance,omitempty"`
@@ -771,10 +756,6 @@ func (n *Network) marshalSiteVPN() ([]byte, error) {
 
 		IPSecPfs:            n.IPSecPfs,
 		IPSecDynamicRouting: n.IPSecDynamicRouting,
-
-		LocalVPNSubnetsMode: n.LocalVPNSubnetsMode,
-		LocalVPNNetworkIDs:  localNetworkIDs,
-		LocalVPNSubnets:     localSubnets,
 
 		RemoteVPNSubnets:  orEmptySlice(n.RemoteVPNSubnets),
 		RemoteSiteSubnets: n.RemoteSiteSubnets,

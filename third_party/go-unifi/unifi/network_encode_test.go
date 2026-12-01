@@ -1250,38 +1250,6 @@ func TestMarshalNetworkWANStaticIPv4(t *testing.T) {
 		nil, "wan_ip", "wan_netmask", "wan_gateway")
 }
 
-func TestMarshalNetworkSiteVPNLocalSelectors(t *testing.T) {
-	const modeKey = "local_vpn_subnets_mode"
-	const idsKey = "local_vpn_networkconf_ids"
-	const subnetsKey = "local_vpn_subnets"
-	remote := []any{"198.51.100.0/24"}
-	vpn := &Network{
-		Purpose:            PurposeSiteVPN,
-		RemoteVPNSubnets:   []string{"198.51.100.0/24"},
-		LocalVPNSubnets:    []string{"192.0.2.0/24"},
-		LocalVPNNetworkIDs: []string{"lan-a", "lan-b"},
-	}
-
-	vpn.LocalVPNSubnetsMode = Ptr("custom")
-	checkNetworkWireFields(t, vpn, map[string]any{
-		modeKey:              "custom",
-		subnetsKey:           []any{"192.0.2.0/24"},
-		"remote_vpn_subnets": remote,
-	}, idsKey)
-
-	vpn.LocalVPNSubnetsMode = Ptr("selected_networks")
-	checkNetworkWireFields(t, vpn, map[string]any{
-		modeKey:              "selected_networks",
-		idsKey:               []any{"lan-a", "lan-b"},
-		"remote_vpn_subnets": remote,
-	}, subnetsKey)
-
-	vpn.LocalVPNSubnetsMode = Ptr("all")
-	checkNetworkWireFields(t, vpn, map[string]any{modeKey: "all"}, idsKey, subnetsKey)
-	vpn.LocalVPNSubnetsMode = nil
-	checkNetworkWireFields(t, vpn, nil, modeKey, idsKey, subnetsKey)
-}
-
 func checkNetworkWireFields(t *testing.T, network *Network, want map[string]any, absent ...string) {
 	t.Helper()
 	body, err := json.Marshal(network)
